@@ -1,343 +1,269 @@
 
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import {
-  StyleSheet,
-  Text,
-  View,
-  Pressable,
-  SafeAreaView,
-} from 'react-native';
-import { useEffect, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
 
-const PURPLE = '#8B2072';
+// Авторизация беттері
+import OnboardingScreen from './src/screens/OnboardingScreen';
+import Login from './src/screens/Login';
+import Register from './src/screens/Register';
+import ResetPassword from './src/screens/ResetPassword';
 
-const onboardingSlides = [
-  {
-    title: 'Лучший способ обучения — это ваш путь к успеху!',
-    description:
-      'Откройте новые возможности для обучения вместе с Superior University.',
-    illustration: '📚',
-  },
-  {
-    title: 'Найдите себя через новые знания!',
-    description:
-      'Развивайте свои навыки, изучайте материалы и достигайте целей.',
-    illustration: '🎓',
-  },
-  {
-    title: 'Ваше будущее начинается здесь!',
-    description:
-      'Расписание, результаты и учебные материалы — всё в одном приложении.',
-    illustration: '🌟',
-  },
-];
+// Бұрыннан бар негізгі беттер
+import Home from './src/screens/Home';
+import Schedule from './src/screens/Schedule';
+import Grades from './src/screens/Grades';
+import Profile from './src/screens/Profile';
 
-export default function App() {
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [currentSlide, setCurrentSlide] = useState(0);
+// Бұрын қосылған беттер
+import Notifications from './src/screens/Notifications';
+import TodaysClass from './src/screens/TodaysClass';
+import StudyMaterials from './src/screens/StudyMaterials';
+import Courses from './src/screens/Courses';
+import NewsEvents from './src/screens/NewsEvents';
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setShowOnboarding(true);
-    }, 2500);
+// ЖАҢА 7 БЕТ
+import Attendance from './src/screens/Attendance';
+import Exams from './src/screens/Exams';
+import Library from './src/screens/Library';
+import Tuition from './src/screens/Tuition';
+import Documents from './src/screens/Documents';
+import CampusMap from './src/screens/CampusMap';
+import ContactHelp from './src/screens/ContactHelp';
 
-    return () => clearTimeout(timer);
-  }, []);
+// Төменгі мәзір және контекст
+import BottomNav from './src/components/Bottomnav';
+import { UserProvider, useUser } from './src/context/UserContext';
+import { colors, TabKey } from './src/theme';
 
-  const handleNext = () => {
-  if (currentSlide < onboardingSlides.length - 1) {
-    setCurrentSlide(currentSlide + 1);
-  } else {
-    // Соңғы слайдтан кейін келесі экранға өту
-    setCurrentSlide(0);
+type AuthScreen = 'onboarding' | 'login' | 'register' | 'reset';
+
+type ExtraScreen =
+  | 'notifications'
+  | 'today'
+  | 'materials'
+  | 'courses'
+  | 'news'
+  | 'attendance'
+  | 'exams'
+  | 'library'
+  | 'tuition'
+  | 'documents'
+  | 'campus'
+  | 'help'
+  | null;
+
+function Root() {
+  const { user, logout } = useUser();
+
+  const [authScreen, setAuthScreen] = useState<AuthScreen>('onboarding');
+  const [tab, setTab] = useState<TabKey>('home');
+  const [extraScreen, setExtraScreen] = useState<ExtraScreen>(null);
+
+  const openPage = (page: string) => {
+    setExtraScreen(page as ExtraScreen);
+  };
+
+  const goBack = () => {
+    setExtraScreen(null);
+  };
+
+  // Авторизация
+  if (!user) {
+    return (
+      <>
+        <StatusBar style="dark" />
+
+        {authScreen === 'onboarding' && (
+          <OnboardingScreen
+            onFinish={() => setAuthScreen('login')}
+          />
+        )}
+
+        {authScreen === 'login' && (
+          <Login
+            onGoRegister={() => setAuthScreen('register')}
+            onGoReset={() => setAuthScreen('reset')}
+          />
+        )}
+
+        {authScreen === 'register' && (
+          <Register
+            onBack={() => setAuthScreen('login')}
+          />
+        )}
+
+        {authScreen === 'reset' && (
+          <ResetPassword
+            onBack={() => setAuthScreen('login')}
+          />
+        )}
+      </>
+    );
   }
-};
 
-  const slide = onboardingSlides[currentSlide];
-
+  // Негізгі қосымша
   return (
-    <SafeAreaView
-      style={[
-        styles.container,
-        showOnboarding ? styles.whiteBackground : styles.purpleBackground,
-      ]}
-    >
-      <StatusBar
-        style={showOnboarding ? 'dark' : 'light'}
-      />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusBar style="dark" />
 
-      {!showOnboarding ? (
-        <View style={styles.splash}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoIcon}>✺</Text>
-          </View>
+      {extraScreen === null ? (
+        <>
+          {tab === 'home' && (
+            <Home
+              onNavigate={setTab}
+              onOpenPage={openPage}
+            />
+          )}
 
-          <Text style={styles.universityName}>
-            Superior University
-          </Text>
+          {tab === 'schedule' && <Schedule />}
 
-          <Text style={styles.subtitle}>
-            e-Learning Platform
-          </Text>
+          {tab === 'grades' && <Grades />}
 
-          <View style={styles.copyright}>
-            <Text style={styles.copyrightText}>
-              Copyright © 2022 Superior University
-            </Text>
-            <Text style={styles.copyrightText}>
-              All Rights Reserved
-            </Text>
-          </View>
-        </View>
+          {tab === 'profile' && (
+            <Profile
+              onLogout={() => {
+                logout();
+                setAuthScreen('login');
+                setTab('home');
+                setExtraScreen(null);
+              }}
+            />
+          )}
+
+          <BottomNav
+            active={tab}
+            onChange={setTab}
+          />
+        </>
       ) : (
-        <View style={styles.onboarding}>
-          <View style={styles.top}>
-            <Pressable
-              onPress={() => setCurrentSlide(2)}
-              accessibilityRole="button"
-            >
-              <Text style={styles.skip}>Пропустить</Text>
-            </Pressable>
-          </View>
+        <View style={{ flex: 1 }}>
 
-          <View style={styles.illustration}>
-            <Text style={styles.illustrationEmoji}>
-              {slide.illustration}
-            </Text>
-            <View style={styles.smallCircle}>
-              <Text style={styles.smallEmoji}>💡</Text>
+          {/* Хабарландырулар */}
+          {extraScreen === 'notifications' && (
+            <View style={{ flex: 1 }}>
+              <Pressable
+                style={styles.back}
+                onPress={goBack}
+              >
+                <Feather name="arrow-left" size={23} color="#222" />
+                <Text style={styles.backText}>Артқа</Text>
+              </Pressable>
+              <View style={{ flex: 1 }}>
+                <Notifications />
+              </View>
             </View>
-            <View style={styles.bookCircle}>
-              <Text style={styles.smallEmoji}>📖</Text>
-            </View>
-          </View>
+          )}
 
-          <Text style={styles.title}>
-            {slide.title}
-          </Text>
+          {/* Бұрынғы 4 жаңа бет */}
+          {extraScreen === 'today' && (
+            <TodaysClass onBack={goBack} />
+          )}
 
-          <Text style={styles.description}>
-            {slide.description}
-          </Text>
+          {extraScreen === 'materials' && (
+            <StudyMaterials onBack={goBack} />
+          )}
 
-          <View style={styles.bottom}>
-            <View style={styles.dots}>
-              {onboardingSlides.map((item, index) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.dot,
-                    currentSlide === index && styles.activeDot,
-                  ]}
-                />
-              ))}
-            </View>
+          {extraScreen === 'courses' && (
+            <Courses onBack={goBack} />
+          )}
 
-            <Pressable
-              style={styles.nextButton}
-              onPress={handleNext}
-              accessibilityRole="button"
-            >
-              <Text style={styles.nextButtonText}>
-                Далее
+          {extraScreen === 'news' && (
+            <NewsEvents onBack={goBack} />
+          )}
+
+          {/* Қосылған 7 жаңа бет */}
+          {extraScreen === 'attendance' && (
+            <Attendance onBack={goBack} />
+          )}
+
+          {extraScreen === 'exams' && (
+            <Exams onBack={goBack} />
+          )}
+
+          {extraScreen === 'library' && (
+            <Library onBack={goBack} />
+          )}
+
+          {extraScreen === 'tuition' && (
+            <Tuition onBack={goBack} />
+          )}
+
+          {extraScreen === 'documents' && (
+            <Documents onBack={goBack} />
+          )}
+
+          {extraScreen === 'campus' && (
+            <CampusMap onBack={goBack} />
+          )}
+
+          {extraScreen === 'help' && (
+            <ContactHelp onBack={goBack} />
+          )}
+
+          {/* Белгісіз бет ашылса */}
+          {![
+            'notifications',
+            'today',
+            'materials',
+            'courses',
+            'news',
+            'attendance',
+            'exams',
+            'library',
+            'tuition',
+            'documents',
+            'campus',
+            'help',
+          ].includes(extraScreen) && (
+            <View style={styles.error}>
+              <Text style={styles.errorText}>
+                Бет табылмады
               </Text>
-            </Pressable>
-
-            <Pressable
-              style={styles.skipButton}
-              onPress={() => setCurrentSlide(2)}
-              accessibilityRole="button"
-            >
-              <Text style={styles.skipBottom}>Пропустить</Text>
-            </Pressable>
-          </View>
+              <Pressable onPress={goBack}>
+                <Text style={styles.backText}>Басты бетке қайту</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       )}
-    </SafeAreaView>
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <UserProvider>
+      <Root />
+    </UserProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-
-  purpleBackground: {
-    backgroundColor: PURPLE,
-  },
-
-  whiteBackground: {
-    backgroundColor: '#FFFFFF',
-  },
-
-  splash: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  logoCircle: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 18,
-  },
-
-  logoIcon: {
-    color: '#FFFFFF',
-    fontSize: 43,
-  },
-
-  universityName: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-
-  subtitle: {
-    color: '#F0D8E9',
-    fontSize: 12,
-    marginTop: 5,
-  },
-
-  copyright: {
-    position: 'absolute',
-    bottom: 25,
-    alignItems: 'center',
-  },
-
-  copyrightText: {
-    color: '#E9C9DF',
-    fontSize: 9,
-    marginBottom: 3,
-  },
-
-  onboarding: {
-    flex: 1,
-    paddingHorizontal: 25,
-    paddingBottom: 10,
-  },
-
-  top: {
-    alignItems: 'flex-end',
-    paddingTop: 12,
-  },
-
-  skip: {
-    color: PURPLE,
-    fontSize: 14,
-  },
-
-  illustration: {
-    height: '39%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 15,
-  },
-
-  illustrationEmoji: {
-    fontSize: 112,
-  },
-
-  smallCircle: {
-    position: 'absolute',
-    top: 25,
-    right: '15%',
-    width: 55,
-    height: 55,
-    borderRadius: 28,
-    backgroundColor: '#F4DDF0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  bookCircle: {
-    position: 'absolute',
-    bottom: 15,
-    left: '13%',
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#F4DDF0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  smallEmoji: {
-    fontSize: 27,
-  },
-
-  title: {
-    color: '#171717',
-    fontSize: 22,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    lineHeight: 30,
-    marginTop: 10,
-    paddingHorizontal: 5,
-  },
-
-  description: {
-    color: '#777777',
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 21,
-    marginTop: 12,
-    paddingHorizontal: 8,
-  },
-
-  bottom: {
-    marginTop: 'auto',
-    paddingBottom: 12,
-  },
-
-  dots: {
+  back: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 25,
-    gap: 7,
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 15,
+    paddingBottom: 10,
+    backgroundColor: '#F8F7FA',
   },
-
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#D9D9D9',
-  },
-
-  activeDot: {
-    width: 25,
-    backgroundColor: PURPLE,
-  },
-
-  nextButton: {
-    height: 48,
-    borderRadius: 5,
-    backgroundColor: PURPLE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  nextButtonText: {
-    color: '#FFFFFF',
+  backText: {
     fontSize: 15,
     fontWeight: '600',
+    color: '#8B2072',
   },
-
-  skipButton: {
+  error: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 14,
-    paddingBottom: 5,
+    gap: 15,
   },
-
-  skipBottom: {
-    color: PURPLE,
-    fontSize: 13,
+  errorText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#222',
   },
 });

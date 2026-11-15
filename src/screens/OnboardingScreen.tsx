@@ -1,104 +1,105 @@
-
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
+  Dimensions,
+  FlatList,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Platform,
   Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 
-type OnboardingScreenProps = {
-  onFinish?: () => void;
-};
+const { width } = Dimensions.get('window');
+const PURPLE = '#8B2072';
 
 const slides = [
   {
-    emoji: '🎓',
-    title: 'Добро пожаловать!',
-    description:
-      'Начните свой путь к знаниям вместе с Superior University.',
+    id: '1',
+    title: 'Лучший способ обучения — это ваш путь к успеху!',
+    description: 'Откройте новые возможности для обучения вместе с Superior University.',
+    illustration: '🎓',
   },
   {
-    emoji: '📚',
-    title: 'Учитесь с удобством',
-    description:
-      'Получайте информацию об обучении и следите за своей успеваемостью.',
+    id: '2',
+    title: 'Расписание и оценки всегда под рукой',
+    description: 'Следите за занятиями, посещаемостью и успеваемостью в одном приложении.',
+    illustration: '📅',
   },
   {
-    emoji: '🚀',
-    title: 'Достигайте целей',
-    description:
-      'Откройте новые возможности и уверенно двигайтесь к своему будущему.',
+    id: '3',
+    title: 'Будьте в курсе жизни университета',
+    description: 'Новости, объявления и важные уведомления — без лишних поисков.',
+    illustration: '📣',
   },
 ];
 
-export default function OnboardingScreen({
-  onFinish,
-}: OnboardingScreenProps) {
-  const [currentSlide, setCurrentSlide] = useState(0);
+type Props = {
+  onFinish: () => void; // вызывается после "Начать" или "Пропустить"
+};
 
-  const handleNext = () => {
-    if (currentSlide < slides.length - 1) {
-      setCurrentSlide(currentSlide + 1);
-    } else if (onFinish) {
-      onFinish();
-    }
+export default function OnboardingScreen({ onFinish }: Props) {
+  const listRef = useRef<FlatList>(null);
+  const [index, setIndex] = useState(0);
+  const isLast = index === slides.length - 1;
+
+  const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
   };
 
-  const handleSkip = () => {
-    if (onFinish) {
+  const goNext = () => {
+    if (isLast) {
       onFinish();
+      return;
     }
+    listRef.current?.scrollToIndex({ index: index + 1, animated: true });
   };
-
-  const slide = slides[currentSlide];
 
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" />
+      <View style={styles.topBar}>
+        {!isLast && (
+          <Pressable onPress={onFinish} hitSlop={12}>
+            <Text style={styles.skip}>Пропустить</Text>
+          </Pressable>
+        )}
+      </View>
 
-      <Pressable
-        style={styles.skipButton}
-        onPress={handleSkip}
-      >
-        <Text style={styles.skipText}>Пропустить</Text>
-      </Pressable>
+      <FlatList
+        ref={listRef}
+        data={slides}
+        keyExtractor={(item) => item.id}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onScrollEnd}
+        renderItem={({ item }) => (
+          <View style={styles.slide}>
+            <View style={styles.illustrationBox}>
+              <Text style={styles.illustration}>{item.illustration}</Text>
+            </View>
+            <Text style={styles.title}>{item.title}</Text>
+            <Text style={styles.description}>{item.description}</Text>
+          </View>
+        )}
+      />
 
-      <View style={styles.illustration}>
-        <View style={styles.circle}>
-          <Text style={styles.emoji}>{slide.emoji}</Text>
+      <View style={styles.footer}>
+        <View style={styles.dots}>
+          {slides.map((s, i) => (
+            <View
+              key={s.id}
+              style={[styles.dot, i === index && styles.dotActive]}
+            />
+          ))}
         </View>
+
+        <Pressable style={styles.button} onPress={goNext}>
+          <Text style={styles.buttonText}>{isLast ? 'Начать' : 'Далее'}</Text>
+        </Pressable>
       </View>
-
-      <Text style={styles.title}>{slide.title}</Text>
-
-      <Text style={styles.description}>
-        {slide.description}
-      </Text>
-
-      <View style={styles.dots}>
-        {slides.map((item, index) => (
-          <View
-            key={item.title}
-            style={[
-              styles.dot,
-              currentSlide === index && styles.activeDot,
-            ]}
-          />
-        ))}
-      </View>
-
-      <Pressable
-        style={styles.nextButton}
-        onPress={handleNext}
-      >
-        <Text style={styles.nextButtonText}>
-          {currentSlide === slides.length - 1
-            ? 'Начать'
-            : 'Далее'}
-        </Text>
-      </Pressable>
     </View>
   );
 }
@@ -107,90 +108,81 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    paddingHorizontal: 25,
-    paddingTop: 45,
-    paddingBottom: 35,
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight ?? 24 : 54,
   },
-
-  skipButton: {
-    alignSelf: 'flex-end',
-    padding: 10,
+  topBar: {
+    height: 44,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
   },
-
-  skipText: {
-    color: '#949494',
+  skip: {
     fontSize: 15,
+    fontWeight: '600',
+    color: PURPLE,
   },
-
+  slide: {
+    width,
+    paddingHorizontal: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  illustrationBox: {
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: '#F6E8F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 40,
+  },
   illustration: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    fontSize: 96,
   },
-
-  circle: {
-    width: 230,
-    height: 230,
-    borderRadius: 115,
-    backgroundColor: '#F5EAF2',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  emoji: {
-    fontSize: 100,
-  },
-
   title: {
-    color: '#000000',
-    fontSize: 26,
-    fontWeight: 'bold',
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1B1B1F',
     textAlign: 'center',
-    marginBottom: 15,
+    lineHeight: 32,
+    marginBottom: 14,
   },
-
   description: {
-    color: '#949494',
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    color: '#6B6B76',
     textAlign: 'center',
-    paddingHorizontal: 10,
+    lineHeight: 22,
   },
-
+  footer: {
+    paddingHorizontal: 24,
+    paddingBottom: 36,
+    gap: 24,
+  },
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 30,
-    marginBottom: 25,
+    gap: 8,
   },
-
   dot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#D9D9D9',
-    marginHorizontal: 5,
+    backgroundColor: '#E0CBDA',
   },
-
-  activeDot: {
+  dotActive: {
     width: 24,
-    backgroundColor: '#8B2072',
+    backgroundColor: PURPLE,
   },
-
-  nextButton: {
-    width: '100%',
-    height: 55,
-    borderRadius: 12,
-    backgroundColor: '#8B2072',
-    justifyContent: 'center',
+  button: {
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: PURPLE,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-
-  nextButtonText: {
+  buttonText: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: 'bold',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
