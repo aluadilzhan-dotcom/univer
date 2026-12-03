@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +14,7 @@ import Home from './src/screens/Home';
 import Schedule from './src/screens/Schedule';
 import Grades from './src/screens/Grades';
 import Profile from './src/screens/Profile';
+import StudentDetails from './src/screens/StudentDetails';
 
 // Бұрын қосылған беттер
 import Notifications from './src/screens/Notifications';
@@ -35,6 +35,7 @@ import ContactHelp from './src/screens/ContactHelp';
 // Төменгі мәзір және контекст
 import BottomNav from './src/components/Bottomnav';
 import { UserProvider, useUser } from './src/context/UserContext';
+import { LanguageProvider, AppText } from './src/context/LanguageContext';
 import { colors, TabKey } from './src/theme';
 
 type AuthScreen = 'onboarding' | 'login' | 'register' | 'reset';
@@ -52,6 +53,7 @@ type ExtraScreen =
   | 'documents'
   | 'campus'
   | 'help'
+  | 'student-details'
   | null;
 
 function Root() {
@@ -123,6 +125,8 @@ function Root() {
 
           {tab === 'profile' && (
             <Profile
+              onOpenPage={openPage}
+              onOpenStudent={() => setExtraScreen('student-details')}
               onLogout={() => {
                 logout();
                 setAuthScreen('login');
@@ -148,7 +152,7 @@ function Root() {
                 onPress={goBack}
               >
                 <Feather name="arrow-left" size={23} color="#222" />
-                <Text style={styles.backText}>Артқа</Text>
+                <AppText style={styles.backText}>Артқа</AppText>
               </Pressable>
               <View style={{ flex: 1 }}>
                 <Notifications />
@@ -202,6 +206,10 @@ function Root() {
             <ContactHelp onBack={goBack} />
           )}
 
+          {extraScreen === 'student-details' && (
+            <StudentDetails onBack={goBack} />
+          )}
+
           {/* Белгісіз бет ашылса */}
           {![
             'notifications',
@@ -216,13 +224,14 @@ function Root() {
             'documents',
             'campus',
             'help',
+            'student-details',
           ].includes(extraScreen) && (
             <View style={styles.error}>
-              <Text style={styles.errorText}>
+              <AppText style={styles.errorText}>
                 Бет табылмады
-              </Text>
+              </AppText>
               <Pressable onPress={goBack}>
-                <Text style={styles.backText}>Басты бетке қайту</Text>
+                <AppText style={styles.backText}>Басты бетке қайту</AppText>
               </Pressable>
             </View>
           )}
@@ -235,7 +244,9 @@ function Root() {
 export default function App() {
   return (
     <UserProvider>
-      <Root />
+      <LanguageProvider>
+        <Root />
+      </LanguageProvider>
     </UserProvider>
   );
 }

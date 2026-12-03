@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { AuthHeader, Field, FormMessage, PrimaryButton } from '../components/Ui';
 import { useUser } from '../context/UserContext';
 import { colors, TOP_PADDING } from '../theme';
+import { useLanguage } from '../context/LanguageContext';
 
 type Props = {
   onBack: () => void; // "Кіру" бетіне оралу
@@ -15,6 +16,7 @@ export default function Register({ onBack }: Props) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
+  const { language, setLanguage, t } = useLanguage();
 
   const submit = () => {
     if (name.trim().length < 2) return setError('Аты-жөніңізді енгізіңіз');
@@ -80,12 +82,31 @@ export default function Register({ onBack }: Props) {
         <FormMessage text={error} kind="error" />
         <PrimaryButton label="Тіркелу" onPress={submit} />
 
-        <View style={styles.bottom}>
-          <Text style={styles.bottomText}>Аккаунт бар ма?</Text>
-          <Pressable onPress={onBack}>
-            <Text style={styles.link}>Кіру</Text>
+        <View style={{
+         flexDirection: 'row',
+         justifyContent: 'flex-end',
+         gap: 12,
+      }}>
+         {(['kk', 'ru', 'en'] as const).map((lang) => (
+           <Pressable
+             key={lang}
+              onPress={() => setLanguage(lang)}
+              style={{
+                padding: 9,
+                borderRadius: 9,
+                backgroundColor:
+                  language === lang ? colors.primary : '#E6ECFF',
+            }}
+    >
+           <Text style={{
+             color: language === lang ? '#FFF' : colors.ink,
+             fontWeight: '600',
+            }}>
+              {lang.toUpperCase()}
+            </Text>
           </Pressable>
-        </View>
+      ))}
+    </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
